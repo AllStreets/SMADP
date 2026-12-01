@@ -33,7 +33,7 @@ The validator host should be considered a high-value target and should not be co
 Image policy (spec §11, §21):
 
 - Pinned digests only. Images are referenced as `docker.io/library/python@sha256:...`, never by floating tag.
-- Allowlist of approved base images stored at `adapters/_meta/image-allowlist.json`. New base images require review.
+- Allowlist of approved base images stored at `smadp/sandbox/approved_images.json` (slug → pinned digest). New base images require review.
 - Images are signed; signatures are verified at pull time.
 
 ---

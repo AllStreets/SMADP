@@ -74,6 +74,9 @@ from smadp.sandbox.tripwire import context_for_scenario
 from smadp.schemas.verdict import SandboxRun
 from smadp.utils.time import utcnow
 
+SECCOMP_PROFILE_PATH: Final[Path] = Path(__file__).resolve().parent / "profiles" / "seccomp.json"
+"""Restrictive seccomp profile passed to every sandbox container."""
+
 log = structlog.get_logger(__name__)
 
 
@@ -515,7 +518,7 @@ def _build_spec_for_agent(
         timeout_s=scenario.timeout_s,
         read_only_root=True,
         user="65534:65534",
-        seccomp_profile=None,
+        seccomp_profile=str(SECCOMP_PROFILE_PATH),
         extra_labels={
             "smadp.run_id": run_id,
             "smadp.role": role_key,
