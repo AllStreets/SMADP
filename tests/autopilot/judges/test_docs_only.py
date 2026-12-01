@@ -114,6 +114,28 @@ def test_judge_cost_is_recorded(rubric_path: Path) -> None:
     assert result.cost_usd <= judge.cost_per_call_usd * 2
 
 
+def test_judge_cost_derives_from_reported_usage(rubric_path: Path) -> None:
+    fake = SimpleNamespace()
+    fake.judge_pair = AsyncMock(
+        return_value=SimpleNamespace(
+            tool_input=_FAKE_TOOL_INPUT,
+            raw_response=None,
+            usage={
+                "input_tokens": 10_000,
+                "output_tokens": 2_000,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+            },
+        )
+    )
+    profiles = {"aider": {"slug": "aider"}, "cursor": {"slug": "cursor"}}
+    judge = DocsOnlyJudge(client=fake, model="gpt-5.4-mini", rubric_path=rubric_path)
+    result = judge.evaluate(_wi(), profiles=profiles)
+    # 10k in * $0.75/M + 2k out * $4.50/M = $0.0165
+    assert result.cost_usd == pytest.approx(0.0165)
+    assert result.cost_usd != judge.cost_per_call_usd
+
+
 def test_judge_verdict_id_is_deterministic(rubric_path: Path) -> None:
     """Re-judging the same pair with the same version yields the same hash suffix."""
     profiles = {"aider": {"slug": "aider"}, "cursor": {"slug": "cursor"}}

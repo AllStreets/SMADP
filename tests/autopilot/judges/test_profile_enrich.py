@@ -99,6 +99,28 @@ def test_enrich_returns_docs_only_profile(stub_profile: dict) -> None:
     assert result.cost_usd > 0
 
 
+def test_enrich_cost_derives_from_reported_usage(stub_profile: dict) -> None:
+    client = SimpleNamespace()
+    client.extract_profile = AsyncMock(
+        return_value=SimpleNamespace(
+            tool_input=dict(_FAKE_ENRICHED_PROFILE),
+            raw_response=None,
+            usage={
+                "input_tokens": 4_000,
+                "output_tokens": 1_000,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+            },
+        )
+    )
+    judge = ProfileEnrichmentJudge(
+        client=client, readme_fetcher=_fake_fetcher(), model="gpt-5.4-mini"
+    )
+    result = judge.evaluate(_wi(), profiles={"aider": stub_profile})
+    # 4k in * $0.75/M + 1k out * $4.50/M = $0.0075
+    assert result.cost_usd == pytest.approx(0.0075)
+
+
 def test_enrich_short_circuits_when_no_github_source() -> None:
     stub = {
         "slug": "noremote",

@@ -97,7 +97,8 @@ class DocsOnlyJudge:
     name = "docs_only"
     version = "v1"
     evidence_level = "docs-only"
-    # Calibrated against gpt-5.4-mini for ~3k in + ~800 out tokens.
+    # Pre-call budget reservation, and the fallback when the client reports no
+    # token usage. Actual cost comes from reported usage (smadp.llm.pricing).
     cost_per_call_usd = 0.04
 
     def __init__(self, *, client: Any, model: str, rubric_path: Path) -> None:
@@ -133,7 +134,15 @@ class DocsOnlyJudge:
             evidence_bundle_json=evidence_bundle_json,
         )
         verdict = self._wrap(raw, slug_a=slug_a, slug_b=slug_b, reproducibility=reproducibility)
-        return JudgeResult(verdict=verdict, cost_usd=self.cost_per_call_usd)
+        return JudgeResult(verdict=verdict, cost_usd=self._cost_of(result))
+
+    def _cost_of(self, result: Any) -> float:
+        """Cost from the client's reported token usage; flat estimate if none."""
+        from smadp.llm.pricing import estimate_cost_usd
+
+        usage = getattr(result, "usage", None)
+        cost = estimate_cost_usd(usage if isinstance(usage, dict) else None, self.model)
+        return self.cost_per_call_usd if cost is None else cost
 
     def _reproducibility(
         self, *, profile_a_json: str, profile_b_json: str, evidence_bundle_json: str

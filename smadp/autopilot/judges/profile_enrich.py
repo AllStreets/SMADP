@@ -17,6 +17,7 @@ from typing import Any
 import structlog
 
 from smadp.autopilot.work_queue import WorkItem
+from smadp.llm.pricing import estimate_cost_usd
 from smadp.llm.prompts import profile_extraction
 
 log = structlog.get_logger(__name__)
@@ -116,9 +117,15 @@ class ProfileEnrichmentJudge:
             enriched.setdefault("pairings", [])
         return JudgeResult(
             verdict=enriched,
-            cost_usd=self.cost_per_call_usd,
+            cost_usd=self._cost_of(result),
             evidence=evidence,
         )
+
+    def _cost_of(self, result: Any) -> float:
+        """Cost from the client's reported token usage; flat estimate if none."""
+        usage = getattr(result, "usage", None)
+        cost = estimate_cost_usd(usage if isinstance(usage, dict) else None, self.model)
+        return self.cost_per_call_usd if cost is None else cost
 
     @staticmethod
     def _chunk_readme(text: str, *, source_url: str) -> list[dict[str, str]]:
