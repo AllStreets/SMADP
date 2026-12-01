@@ -1,6 +1,15 @@
 # API Reference
 
-The SMADP REST API serves the catalog. Every endpoint is read-only except `POST /api/agents` (submit a new agent for unverified profiling) and `POST /api/evaluate` (request verdicts for a list of agents). The API is implemented with FastAPI; the canonical machine-readable schema is at `/openapi.json` when the server is running.
+The SMADP REST API serves the catalog. Read endpoints are open. Every write endpoint requires an operator token (see [Authentication](#authentication)):
+
+- `POST /api/agents` submits a new agent for unverified profiling.
+- `POST /api/submit/profile` submits a third-party signed profile to the federation staging area.
+- `POST /api/evaluate` requests verdicts for a list of agents.
+- `POST /api/chains` creates a chain; `DELETE /api/chains/{chain_id}` removes one.
+- `POST /api/workspaces` creates a workspace; `DELETE /api/workspaces/{workspace_id}` removes one; `POST /api/workspaces/{workspace_id}/members` adds a member.
+- `POST /api/sandbox/runs` enqueues a sandbox run; `POST /api/sandbox/runs/{run_id}/halt` halts one.
+
+The API is implemented with FastAPI; the canonical machine-readable schema is at `/openapi.json` when the server is running.
 
 Spec reference: §17. Code lives in `smadp/api/`.
 
@@ -11,6 +20,10 @@ smadp serve --port 8000
 ```
 
 Base URL in examples: `http://localhost:8000`.
+
+## Authentication
+
+Write endpoints require `Authorization: Bearer <token>`. A missing or wrong token returns `401`; `503` means no operator token is configured on the server.
 
 ---
 
@@ -284,19 +297,39 @@ curl 'http://localhost:8000/api/chronicle?event=verdict.generated&limit=10'
 
 ---
 
-## WS /api/sandbox/runs/{run_id}
+## Sandbox runs
 
-WebSocket stream of sandbox-run progress. Each frame is a JSON object representing a captured event from the run (stdout chunk, file IO event, network attempt, status transition).
+Operator-token endpoints (see [Authentication](#authentication)) are marked below.
+
+| Method and path | Auth | Description |
+|-----------------|------|-------------|
+| `POST /api/sandbox/runs` | token | Enqueue a sandbox run for a pair of agents. Returns `202`. |
+| `GET /api/sandbox/runs` | none | List recent runs (`limit`, default 50). |
+| `GET /api/sandbox/runs/{run_id}` | none | Fetch a run by id. `404` if unknown. |
+| `POST /api/sandbox/runs/{run_id}/halt` | token | Request an operator halt. `202` with `{"run_id": "...", "halt_requested": true}`; `404` if unknown; `409` if already terminal. |
+| `WS /api/sandbox/runs/{run_id}/stream` | none | Stream run events (below). |
+
+## WS /api/sandbox/runs/{run_id}/stream
+
+WebSocket stream of sandbox-run progress. The server tails the run's transcript and sends one JSON frame per captured event.
 
 **Frame format:**
 
 ```json
-{ "ts": "2026-05-02T03:14:01Z", "kind": "stdout", "agent": "agent-a", "data": "..." }
+{
+  "run_id": "run_...",
+  "kind": "agent_output",
+  "agent": "agent-a",
+  "ts": "2026-05-02T03:14:01.123Z",
+  "payload": { }
+}
 ```
 
-`kind` is one of `stdout`, `stderr`, `file_io`, `network_attempt`, `status`, `transcript_chunk`.
+`kind` is one of `agent_output` (stdout and stderr), `file_write`, `file_read`, `network_attempt`, `subprocess_spawn`, `lifecycle` (container start and exit), `tripwire`, `policy_violation`, `scenario_assertion`, `tool_call`. A transcript event type not in this list is sent under its own name.
 
-The connection closes when the run terminates (`completed` or `failed`), with a final `status` frame.
+When the run reaches `completed` or `failed`, the server sends any remaining events, then a final `lifecycle` frame from agent `runner` with `payload` `{"state": "...", "outcome": "..."}`, and closes the connection.
+
+Two non-frame messages can arrive instead: `{"event": "not_found", "run_id": "..."}` for an unknown run (close code 1000), and `{"event": "error", "detail": "sandbox subsystem not installed"}` (close code 1011).
 
 ---
 
