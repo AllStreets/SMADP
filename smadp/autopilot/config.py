@@ -11,7 +11,7 @@ _VALID_TRIPWIRE_MODES = frozenset({"enabled", "log_only", "off"})
 @dataclass(frozen=True)
 class AutopilotConfig:
     runs_per_day: int = 10
-    dollars_per_day: float = 5.0
+    dollars_per_day: float = 20.0
     # S1.2 kill switch for the tripwire engine:
     #   enabled  — trips halt the run (default)
     #   log_only — trips are recorded as evidence but do not halt
@@ -70,7 +70,7 @@ def load_autopilot_config(path: Path) -> AutopilotConfig:
     triage_block = raw.get("triage") or {}
     return AutopilotConfig(
         runs_per_day=int(raw.get("runs_per_day", 10)),
-        dollars_per_day=float(raw.get("dollars_per_day", 5.0)),
+        dollars_per_day=float(raw.get("dollars_per_day", AutopilotConfig.dollars_per_day)),
         tripwires=_parse_tripwires(raw.get("tripwires")),
         chain_composition_enabled=_as_bool(chain_block.get("enabled"), True),
         chain_publish_confidence_threshold=float(

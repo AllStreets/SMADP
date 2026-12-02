@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
 from smadp.autopilot.budget import (
     BudgetState,
     can_enqueue,
@@ -9,6 +11,7 @@ from smadp.autopilot.budget import (
     save_budget,
 )
 from smadp.autopilot.config import AutopilotConfig
+from smadp.llm.pricing import estimate_cost_usd
 
 
 def test_loads_default_when_missing(tmp_path: Path) -> None:
@@ -51,6 +54,24 @@ def test_can_enqueue_allows_within_caps(tmp_path: Path) -> None:
     state = BudgetState(date=_today(), runs_today=1, dollars_today=1.0)
     cfg = AutopilotConfig(runs_per_day=10, dollars_per_day=5.0)
     assert can_enqueue(state, cfg, expected_cost=0.10) is True
+
+
+def test_cap_triggers_on_estimated_token_cost(tmp_path: Path) -> None:
+    """Spend recorded from token usage accumulates until the dollar cap blocks."""
+    p = tmp_path / "budget.json"
+    cfg = AutopilotConfig(runs_per_day=200, dollars_per_day=1.0)
+    # 100k in + 50k out on the default (unlisted-model) price = $0.75 per call.
+    cost = estimate_cost_usd({"input_tokens": 100_000, "output_tokens": 50_000})
+    assert cost == pytest.approx(0.75)
+
+    assert can_enqueue(load_budget(p), cfg, expected_cost=cost) is True
+    record_run_actual(p, dollars=cost)
+    assert can_enqueue(load_budget(p), cfg, expected_cost=cost) is False
+
+
+def test_estimate_cost_none_without_usage() -> None:
+    assert estimate_cost_usd(None) is None
+    assert estimate_cost_usd({"input_tokens": 0, "output_tokens": 0}) is None
 
 
 def test_record_run_actual_increments(tmp_path: Path) -> None:

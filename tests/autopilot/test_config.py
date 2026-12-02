@@ -14,7 +14,7 @@ def test_loads_caps(tmp_path: Path) -> None:
 def test_defaults_when_file_missing(tmp_path: Path) -> None:
     cfg = load_autopilot_config(tmp_path / "missing.yaml")
     assert cfg.runs_per_day == 10
-    assert cfg.dollars_per_day == 5.0
+    assert cfg.dollars_per_day == 20.0
 
 
 def test_s2_defaults_when_keys_absent(tmp_path: Path) -> None:
