@@ -52,6 +52,15 @@ smadp pending show v_2026-06-10_aider__autogen_39a4f6
 Prints the full sub-verdicts, citations, conditions, and mitigations.
 Read it like a code review.
 
+### Auto-publish lane
+
+`config/autopilot.yaml` ships with `auto_publish.docs_only_min_confidence: 0.70`.
+`docs-only` verdicts at or above that confidence are published to the public
+catalog without waiting in the queue; everything else lands in
+`catalog/pending/` for the commands below. To require approval for every
+verdict, set the value to `0` (and update the pinned test in
+`tests/autopilot/test_shipped_config.py`).
+
 ### Approve
 
 ```bash

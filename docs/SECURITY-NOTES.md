@@ -12,13 +12,15 @@ lands there must pass through the operator.
 
 | Source of new content | Where it writes | Gate |
 |---|---|---|
-| Autopilot loop (`smadp.autopilot.docs_only_tick.run_docs_only_tick`) | `catalog/pending/` (always; `auto_publish` is all-False) | Operator runs `smadp pending approve` to promote |
+| Autopilot loop (`smadp.autopilot.docs_only_tick.run_docs_only_tick`) | `catalog/pending/`, except `docs-only` verdicts with confidence ≥ `auto_publish.docs_only_min_confidence` (shipped `0.70` in `config/autopilot.yaml`), which are signed and published to `catalog/verdicts/` directly. Setting it to `0` disables the lane | Operator runs `smadp pending approve` to promote everything else; the auto-publish lane has no per-item gate |
 | Sandbox worker (`smadp.sandbox.promote.promote_from_run`) | Mutates existing verdicts in place; net-new sandbox-validated verdicts land in `catalog/pending/` until approved | Same |
 | Operator's local CLI (`smadp verdict <a> <b>`, `smadp profile …`) | `catalog/verdicts/` and `catalog/profiles/` directly | The operator IS the gate by running it |
 | **External PR contributions** | Anywhere the PR diff touches | **`.github/workflows/guard-catalog.yml`**: PRs that touch `catalog/verdicts/` fail with a clear message telling the contributor to put their file under `catalog/pending/` instead |
 
-So the only path to the public catalog without operator approval is a PR
-the operator merges without inspecting, and that PR will fail the
+So the only paths to the public catalog without per-item operator approval
+are the auto-publish lane above (an operator-set policy in
+`config/autopilot.yaml`, pinned by `tests/autopilot/test_shipped_config.py`)
+and a PR the operator merges without inspecting; that PR will fail the
 `Guard catalog/verdicts/` check, surfacing the issue at review time.
 
 ---

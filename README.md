@@ -279,7 +279,7 @@ Hard caps in [`config/autopilot.yaml`](config/autopilot.yaml):
 - **200 runs/day**: drains LLM-dependent queues before pausing
 - **$20/day**: soft cap; a dollar-cost estimator increments per call
 
-Everything autopilot produces lands in `catalog/pending/`. Nothing crosses to `catalog/verdicts/` (the public site) without `smadp pending approve`. See the [operator gate](#how-it-runs) above.
+Everything autopilot produces lands in `catalog/pending/`, with one exception: the high-confidence auto-publish lane. `docs-only` verdicts at or above `auto_publish.docs_only_min_confidence` (shipped value `0.70`) are signed and published to `catalog/verdicts/` (the public site) through the normal approve path. Everything else crosses only with `smadp pending approve`. Set the value to `0` to turn the lane off and restore a pure operator gate. See the [operator gate](#how-it-runs) above.
 
 ---
 
@@ -329,7 +329,7 @@ SMADP/
 1. **Evidence over assertion.** Every claim cites a verbatim quote or a transcript line. No claim survives without a citation.
 2. **The catalog is the source of truth.** Git is the database. Plain JSON, content-addressed evidence, append-only chronicle.
 3. **Tier transparency.** Every verdict carries an `evidence_level`. A `docs-only` verdict and a `sandbox-validated` verdict are both useful, but only one of them has a transcript behind it.
-4. **Operator gate before publish.** Autopilot produces freely; nothing reaches the public catalog without `smadp pending approve`. The autonomy is in the production, not the verification.
+4. **Operator gate before publish.** Autopilot produces freely; nothing reaches the public catalog without `smadp pending approve`, except `docs-only` verdicts at or above the auto-publish confidence floor in `config/autopilot.yaml` (shipped at `0.70`; `0` disables the lane). The autonomy is in the production, not the verification.
 5. **Never delete research.** Rejected verdicts go to `catalog/_rejected/` with a reason sidecar, not `/dev/null`.
 6. **Cost-capped.** Every LLM-spending path respects the daily $20 + 200-runs caps.
 7. **Reproducible.** `temperature=0`, content-addressed evidence, deterministic composite computation, transcripts archived per run.
