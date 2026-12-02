@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 from smadp.sandbox import runner
-from smadp.sandbox.policy import APPROVED_IMAGES
 from smadp.sandbox.isolation import ContainerSpec, RuntimeBackend, build_run_command
+from smadp.sandbox.policy import APPROVED_IMAGES
 
 REPO = Path(__file__).resolve().parents[2]
 

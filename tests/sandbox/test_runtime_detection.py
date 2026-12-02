@@ -20,9 +20,7 @@ def _patch(
     runsc: set[str],
 ) -> None:
     monkeypatch.setattr(isolation, "_has_binary", lambda name: name in binaries)
-    monkeypatch.setattr(
-        isolation, "_runsc_available_for", lambda engine: engine in runsc
-    )
+    monkeypatch.setattr(isolation, "_runsc_available_for", lambda engine: engine in runsc)
 
 
 def _events(logs: list[dict], name: str) -> list[dict]:
