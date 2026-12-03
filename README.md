@@ -131,17 +131,6 @@ smadp serve --host 127.0.0.1 --port 8000   # FastAPI + WebSocket
 cd site && pnpm install && pnpm dev        # Astro dev server
 ```
 
-### Test and build
-
-Both need Python 3.11+ and the dev install above (`pip install -e ".[dev]"`).
-
-```bash
-make test    # runs `python -m pytest`; exits non-zero if any test fails
-make build   # builds the wheel into dist/ (needs network to fetch hatchling)
-```
-
-Use `make test PYTHON=.venv/bin/python` to pick a specific interpreter. The full suite takes a few minutes.
-
 For the autopilot loop (launchd plist + 5-min ticks), see [`docs/autopilot.md`](docs/autopilot.md).
 
 ---
