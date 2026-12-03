@@ -1,16 +1,6 @@
-.PHONY: test build sandbox-smoke
+.PHONY: sandbox-smoke
 
 PYTHON ?= python
-
-# Run the test suite (pytest config lives in pyproject.toml). Exits non-zero
-# on any failure. Needs `pip install -e ".[dev]"`.
-test:
-	$(PYTHON) -m pytest
-
-# Build the wheel from the current checkout into dist/. pip builds in an
-# isolated env and fetches hatchling itself, so no extra tool is required.
-build:
-	$(PYTHON) -m pip wheel --no-deps --wheel-dir dist .
 
 # Smoke set: aider is the only public-image adapter pinned to a real digest
 # today (autogen/continue-dev/open-interpreter don't ship as containers). Each
