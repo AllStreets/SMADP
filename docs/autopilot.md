@@ -2,6 +2,12 @@
 
 The autopilot is a single shell script, [`scripts/autopilot-loop.sh`](../scripts/autopilot-loop.sh), that launchd runs every 300 seconds. Each run is one bounded "tick". Nothing the autopilot produces is published without the operator gate: verdicts land in `catalog/pending/` and cross to `catalog/verdicts/` only through `smadp pending approve`. The one exception is the high-confidence lane described under [Caps](#caps-and-budget).
 
+## Current status: paused
+
+The loop has been paused since 2026-10-14. [`AUTOPILOT_PAUSED`](../AUTOPILOT_PAUSED) is committed at the repo root, so every tick on an up-to-date checkout exits without doing anything. The file records why: the loop was pushing a "catalog sync" commit about every five minutes while CI was red on `main`, and each push sent a failure email.
+
+To resume, check that CI is green on `main`, then delete the file and push. A machine picks up the change once it pulls. A paused tick exits before git sync, so the loop will not pull it by itself: run `git pull` on each machine.
+
 ## Install the launchd job
 
 A template is in [`scripts/launchd/com.smadp.autopilot.loop.plist`](../scripts/launchd/com.smadp.autopilot.loop.plist). It sets `StartInterval` to 300, `RunAtLoad` to false, and sends stdout and stderr to `state/autopilot.loop.stdout.log` and `state/autopilot.loop.stderr.log`. Replace every `/PATH/TO/SMADP` with your checkout path, then:
