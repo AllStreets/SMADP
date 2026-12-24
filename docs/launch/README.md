@@ -59,7 +59,7 @@ pair of AI agents: can they safely share a runtime — and if not, exactly why?
 | Engine | Autopilot judges pairs continuously; human gate publishes |
 | Visuals | 3-D WebGL risk atlas; per-verdict causal-risk graph |
 | License / access | Open source; browsable with no account |
-| Engineering | ~960 tests, CI-gated (ruff + mypy + pytest) |
+| Engineering | 1,089 tests, CI-gated (ruff + mypy + pytest) |
 
 ## The story / what's novel
 
