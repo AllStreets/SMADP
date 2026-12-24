@@ -80,7 +80,9 @@ Design docs and task-by-task implementation plans live under `docs/superpowers/{
   <img src=".github/assets/architecture-flow.svg" alt="SMADP architecture: ONEXUS source → autopilot (enrich · scaffold · sandbox · judge) → operator gate (pending review queue + approve/reject) → public catalog (verdicts/ + Astro site)" width="100%"/>
 </p>
 
-Two halves. The **autopilot** runs unattended on a 5-minute launchd loop: it drains a queue of enrichment work, scaffolds MCP adapters from GitHub repos, queues sandbox runs, and lets a fresh LLM judge grade each transcript. Every artifact lands in `catalog/pending/`. The **operator** decides what graduates to `catalog/verdicts/` (the public site) by approving from the CLI, singly, by filter, or in bulk:
+> **Current status: the autopilot is paused (since 2026-10-14).** A tracked [`AUTOPILOT_PAUSED`](AUTOPILOT_PAUSED) file at the repo root is the pause sentinel. While it exists, [`scripts/autopilot-loop.sh`](scripts/autopilot-loop.sh) exits 0 before running any step, even if the launchd job is loaded. To resume, delete the file and push. See [kill switches](docs/autopilot.md#kill-switches).
+
+Two halves. The **autopilot** is built to run unattended on a 5-minute launchd loop: it drains a queue of enrichment work, scaffolds MCP adapters from GitHub repos, queues sandbox runs, and lets a fresh LLM judge grade each transcript. Every artifact lands in `catalog/pending/`. The **operator** decides what graduates to `catalog/verdicts/` (the public site) by approving from the CLI, singly, by filter, or in bulk:
 
 ```bash
 # survey what's queued
@@ -266,7 +268,7 @@ Each chain detail page mirrors the structure of a pair verdict: composite score,
 
 ## Autonomy
 
-SMADP is designed to run unattended. Three launchd jobs do the work:
+SMADP is designed to run unattended. The autopilot loop is [currently paused](#how-it-runs). Three launchd jobs do the work:
 
 | Job | Cadence | What it does |
 |---|---|---|
